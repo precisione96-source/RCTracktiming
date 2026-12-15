@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RRCSA practice times</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#0e1114);--panel:light-dark(#fff,#171b20);--line:light-dark(#dde1e6,#262c34);--ink:light-dark(#111418,#e9edf1);--mut:light-dark(#5d6873,#8f9ba7);--acc:#ffcc00;--accInk:#111;--good:light-dark(#0f8a3c,#5ee08a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 12px}
+button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+a{color:inherit}.mut{color:var(--mut);font-size:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+</head><body>
+
+<style>
+.top{background:#0e1114;color:#e9edf1;border-bottom:4px solid var(--acc)}
+.top .in{max-width:1240px;margin:0 auto;padding:18px 16px 14px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end}
+.top h1{font:700 34px/1.05 'Space Grotesk',sans-serif;margin:0;flex:1 1 260px}
+.top h1 span{color:var(--acc)}
+.kpis{display:flex;gap:22px;flex-wrap:wrap}
+.kpi b{display:block;font:700 24px/1.1 'Space Grotesk',sans-serif;color:var(--acc)}.kpi span{font-size:12px;color:#8f9ba7}
+.top .mut{color:#8f9ba7;width:100%}
+</style>
+<header class="top"><div class="in">
+<h1>RRCSA <span>practice</span> times</h1>
+<div class="kpis" id="kpis"><div class="kpi"><b>…</b><span>Loading data</span></div></div>
+<div class="mut" id="upd">Loading practice history…</div>
+</div></header>
+
+<style>
+.ctl{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.ctl .in{max-width:1240px;margin:0 auto;padding:10px 16px;display:grid;gap:8px}
+.r{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#q{flex:1 1 240px}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button{padding:6px 12px}
+.seg button.on{background:var(--acc);color:var(--accInk);border-color:var(--acc);font-weight:600}
+.tabs button{font-weight:600}
+label.ck{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mut)}
+label.ck input{min-height:auto;width:20px;height:20px}
+#from,#to{width:150px}#min{width:110px}
+
+.fl{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 14px}.fl label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}.fl input{width:92px;min-height:38px;padding:4px 8px}.fl .mut{font-size:12px}
+summary{cursor:pointer;color:var(--mut);font-size:14px;padding:4px 0}
+#rng{flex-wrap:nowrap;overflow-x:auto}#rng button{flex:none}
+@media(max-width:600px){.ctl{position:static}#cls{flex:1 1 100%}}
+</style>
+<div class="ctl"><div class="in">
+<div class="r"><input id="q" type="search" placeholder="Search driver, class or transponder" autocomplete="off">
+<select id="cls" aria-label="Class"><option value="">All classes</option></select>
+<label class="ck" id="flq" hidden>Class minimum <input id="flv" type="number" step="0.1" min="0" inputmode="decimal" placeholder="off" style="width:92px"> s</label></div>
+<div class="r">
+<div class="seg" id="rng"></div>
+</div>
+<details id="more-f"><summary>More filters</summary><div class="r" style="margin-top:8px">
+<label class="ck">From <input id="from" type="date"></label><label class="ck">To <input id="to" type="date"></label>
+<input id="min" type="number" min="0" placeholder="Min laps" aria-label="Minimum laps">
+<label class="ck"><input id="named" type="checkbox" checked> Hide unknown drivers</label>
+<label class="ck"><input id="clean" type="checkbox" checked> Filter glitch laps</label>
+<label class="ck">Ignore laps quicker than <input id="out" type="number" min="0" max="100" step="1" style="width:76px"> % of that run's typical lap</label>
+</div>
+<div class="mut" style="margin:10px 0 6px">Two checks skip glitch laps (cut corners, double reads, pit in-laps): a lap far quicker than the driver's own typical lap in that run (93% by default), and an optional minimum per class below (blank or 0 = off; LS Sedan starts at 19.0). The track layout has changed over the years, so a minimum suits one layout but can hide real laps on a shorter one; use the date range to compare like with like. Saved on this device.</div>
+<div id="floors" class="fl"></div></details>
+<div class="r seg tabs" id="tabs"></div>
+</div></div>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:14px 16px 60px}
+.sum{color:var(--mut);font-size:14px;margin:2px 0 10px}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;padding:10px 10px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap;user-select:none}
+td{padding:9px 10px;border-top:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right}
+tr.c{cursor:pointer}tr.c:hover td{background:light-dark(#fff8d6,#1f2228)}
+.nm{font-weight:600}.sub{color:var(--mut);font-size:13px}
+.pb{color:var(--good);font-weight:700}
+.rk{font:700 18px 'Space Grotesk',sans-serif;color:var(--mut);width:42px}
+.rk.p1{color:var(--acc)}
+.more{display:block;margin:14px auto 0}
+.lnk{color:var(--mut);font-size:13px;white-space:nowrap}
+@media(max-width:600px){table{font-size:14px}thead{display:none}
+ tr{display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:10px 12px;border-top:1px solid var(--line)}
+ td{border:0;padding:1px 0}td.n{text-align:right}td.hide-m{display:none}
+ td.rk{grid-row:span 2;width:auto}tr.has-rk{grid-template-columns:34px 1fr auto}}
+.empty{padding:40px 10px;text-align:center;color:var(--mut)}
+</style>
+<main>
+<div class="sum" id="sum"></div>
+<div id="view"><div class="empty" id="prog">Loading practice history…</div></div>
+</main>
+
+<style>
+.prof{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.prof h2{font:700 30px/1.05 'Space Grotesk',sans-serif;margin:0 0 4px}
+.back{margin-bottom:12px}
+.pbs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:14px 0}
+.pbs div{border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}
+.pbs div.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.pbs b{display:block;font:700 22px 'Space Grotesk',sans-serif}
+.lps{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px}.lps .gl{text-decoration:line-through;color:var(--mut)}.lps .fb{color:var(--good);font-weight:700}
+@media(max-width:600px){tr.lprow{display:block}tr.lprow td{display:block}}
+.chart{width:100%;height:220px;display:block}
+.chart text{fill:var(--mut);font-size:11px}
+</style>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const T=ms=>ms?(ms/1000).toFixed(3):'–';
+const L=s=>s?Math.floor(s/60)+':'+pad(s%60):'';
+const fmtDate=ts=>{const d=new Date(ts.replace(' ','T'));return d.toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'})+' '+d.toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'})};
+const SESS='https://rrcsa.liverc.com/practice/?p=view_session&id=',DAY='https://rrcsa.liverc.com/practice/?p=session_list&d=';
+let D,R=[],drivers=[],classes=[],MED={};const OPEN=new Set();
+const DEF_FLOOR={'LS Sedan':19.0};
+const floorOf=c=>{const v=S.floor[c];if(v!=null&&v!=='')return +v*1000;const n=classes[c];if(n in DEF_FLOOR)return DEF_FLOOR[n]*1000;return 0};
+const S={floor:{},out:93,q:'',cls:'',rng:'all',from:'',to:'',min:'',named:true,clean:true,tab:'sessions',sk:null,sd:1,limit:100,drv:null,pcls:null};
+try{Object.assign(S,JSON.parse(localStorage.getItem('rrcsaPrac')||'{}'),{limit:100,drv:null})}catch(e){}
+const save=()=>{try{const{limit,drv,...k}=S;localStorage.setItem('rrcsaPrac',JSON.stringify(k))}catch(e){}};
+
+const RNG=[['all','All time'],['365','1 year'],['90','90 days'],['30','30 days'],['7','7 days']];
+const TABS=[['sessions','Sessions'],['leaders','Leaderboard'],['drivers','Drivers'],['days','Days']];
+$('rng').innerHTML=RNG.map(([k,l])=>`<button data-k="${k}">${l}</button>`).join('');
+$('tabs').innerHTML=TABS.map(([k,l])=>`<button data-k="${k}">${l}</button>`).join('');
+
+function syncCtl(){
+  $('q').value=S.q;$('cls').value=S.cls;$('from').value=S.from;$('to').value=S.to;$('min').value=S.min;$('named').checked=S.named;$('clean').checked=S.clean;if(document.activeElement!==$('out'))$('out').value=S.out;
+  for(const i of $('floors').querySelectorAll('input'))if(document.activeElement!==i){const v=floorOf(+i.dataset.fl);i.value=v?(v/1000).toFixed(1):''}
+  $('flq').hidden=S.cls===''||!S.clean;if(S.cls!==''&&document.activeElement!==$('flv')){const v=floorOf(+S.cls);$('flv').value=v?(v/1000).toFixed(1):''}
+  for(const b of $('rng').children)b.classList.toggle('on',b.dataset.k===S.rng);
+  for(const b of $('tabs').children)b.classList.toggle('on',b.dataset.k===S.tab&&S.drv==null);
+}
+function setRange(k){S.rng=k;if(k==='all'){S.from='';S.to=''}else{S.from=ymd(new Date(Date.now()-(k-1)*864e5));S.to=''}}
+
+async function load(){
+  const man=await (await fetch('manifest.json',{cache:'no-cache'})).json();
+  const gD=new Map(),gC=new Map();drivers=[];classes=[];
+  const gi=(m,arr,n)=>{if(!m.has(n)){m.set(n,arr.length);arr.push(n)}return m.get(n)};
+  const q=[...man.months].reverse();let done=0;const parts=[];
+  async function w(){while(q.length){const m=q.shift();try{const j=await (await fetch('data/'+m+'.json',{cache:m>=man.months[man.months.length-2]?'no-cache':'default'})).json();parts.push(j)}catch(e){}done++;$('prog').textContent=`Loading practice history… ${done} of ${man.months.length} months`}}
+  await Promise.all(Array.from({length:6},w));
+  R=[];for(const j of parts){const dm=j.drivers.map(n=>gi(gD,drivers,n)),cm=j.classes.map(n=>gi(gC,classes,n));for(const a of j.rows)R.push({id:a[0],ts:a[1],day:a[1].slice(0,10),d:dm[a[2]],c:cm[a[3]],tx:a[4],laps:a[5],len:a[6],fast:a[7],avg:a[8],L:a[9]&&a[9].length?a[9]:null})}
+  R.sort((x,y)=>x.ts<y.ts?1:x.ts>y.ts?-1:0);D={updated:man.updated};
+  R.forEach(r=>{r.dn=drivers[r.d]||'Unknown Driver';r.cn=classes[r.c]||'Unknown Class';r.unk=/^unknown driver$/i.test(r.dn);r.key=(r.dn+' '+r.cn+' '+r.tx).toLowerCase();r.raw=r.fast});
+  const med1=a=>{const b=[...a].sort((x,y)=>x-y);return b[b.length>>1]};
+  const dc={};R.forEach(r=>{if(r.L){const k=r.day+'|'+r.c;(dc[k]=dc[k]||[]).push(...r.L)}});const dcm={};for(const k in dc)if(dc[k].length>=8)dcm[k]=med1(dc[k]);
+  R.forEach(r=>{r.med=r.L&&r.L.length>=5?med1(r.L):(dcm[r.day+'|'+r.c]||0)});
+  const byC={};R.forEach(r=>{if(r.L)for(const t of r.L)(byC[r.c]=byC[r.c]||[]).push(t)});const med={};for(const c in byC){const a=byC[c].sort((x,y)=>x-y);med[c]=a[a.length>>1]}
+  MED=med;const cnt2={};R.forEach(r=>{if(r.raw)cnt2[r.c]=(cnt2[r.c]||0)+1});
+  $('floors').innerHTML=classes.map((c,i)=>[c,i]).filter(([c,i])=>c&&med[i]).sort((a,b)=>(cnt2[b[1]]||0)-(cnt2[a[1]]||0)).map(([c,i])=>`<label>${esc(c)} <span class="mut">typical ${(med[i]/1000).toFixed(1)}</span><input type="number" step="0.1" min="0" inputmode="decimal" data-fl="${i}"></label>`).join('');
+  const cnt={};R.forEach(r=>cnt[r.c]=(cnt[r.c]||0)+1);
+  $('cls').innerHTML='<option value="">All classes</option>'+classes.map((c,i)=>[c,i]).filter(([c,i])=>c&&cnt[i]).sort((a,b)=>cnt[b[1]]-cnt[a[1]]).map(([c,i])=>`<option value="${i}">${esc(c)} (${cnt[i]})</option>`).join('');
+  const days=new Set(R.map(r=>r.day));
+  $('kpis').innerHTML=[[R.length.toLocaleString(),'sessions'],[R.reduce((s,r)=>s+r.laps,0).toLocaleString(),'laps'],[new Set(R.filter(r=>!r.unk).map(r=>r.d)).size,'drivers'],[days.size.toLocaleString(),'track days']].map(([v,l])=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('');
+  $('upd').textContent=`From ${R.length?R[R.length-1].day:''} to ${R.length?R[0].day:''} · data updated ${D.updated}`;
+  route();
+}
+
+function filtered(opt={}){
+  const ws=S.q.trim().toLowerCase().split(/\s+/).filter(Boolean),c=S.cls===''?null:+S.cls,m=+S.min||0;
+  return R.filter(r=>(!S.named||!r.unk)&&(c==null||opt.anyClass||r.c===c)&&r.laps>=m&&(!S.from||r.day>=S.from)&&(!S.to||r.day<=S.to)&&(opt.noText||ws.every(w=>r.key.includes(w))));
+}
+function sortBy(rows,def,dir){const k=S.sk||def,d=S.sk?S.sd:dir;return rows.sort((a,b)=>{let x=a[k],y=b[k];if(['fast','avg','best','c3','bavg'].includes(k)){x=x||1e12;y=y||1e12}return(x>y?1:x<y?-1:0)*d})}
+function th(cols,def,dir){const k=S.sk||def,d=S.sk?S.sd:dir;return'<thead><tr>'+cols.map(([key,lab,n])=>`<th data-s="${key}" class="${n?'n':''}">${lab}${key===k?(d>0?' ▲':' ▼'):''}</th>`).join('')+'</tr></thead>'}
+function more(n){return n>S.limit?`<button class="more" id="more">Show more (${(n-S.limit).toLocaleString()} left)</button>`:''}
+
+function vSessions(){
+  const f=sortBy(filtered(),'ts',-1);
+  const best={};f.forEach(r=>{if(r.fast&&(!best[r.c]||r.fast<best[r.c]))best[r.c]=r.fast});
+  $('sum').textContent=`${f.length.toLocaleString()} sessions · ${f.reduce((s,r)=>s+r.laps,0).toLocaleString()} laps · ${new Set(f.map(r=>r.d)).size} drivers. Green marks the fastest lap per class in this selection. Best laps skip glitch laps (far quicker than the rest of that run, or under the class minimum); tune it under More filters. Tap a row to open the driver.`;
+  if(!f.length)return'<div class="empty">No sessions match.</div>';
+  return`<table>${th([['dn','Driver / class'],['ts','Date'],['laps','Laps',1],['fast','Fast',1],['avg','Avg',1]],'ts',-1)}<tbody>`+f.slice(0,S.limit).map(r=>`<tr class="c" data-d="${r.d}" data-c="${r.c}"><td><div class="nm">${esc(r.dn)}</div><div class="sub">${esc(r.cn)}${r.tx?' · '+esc(r.tx):''}</div></td><td class="n" style="text-align:left"><div>${fmtDate(r.ts)}</div><a class="lnk" href="${SESS+r.id}" target="_blank" rel="noopener">LiveRC session ↗</a></td><td class="n">${r.laps}<div class="sub">${L(r.len)}</div></td><td class="n ${r.fast&&r.fast===best[r.c]?'pb':''}">${T(r.fast)}${r.glitch?`<div class="sub">${r.bad>1?r.bad+' glitch laps':'glitch '+T(r.raw)}</div>`:''}</td><td class="n hide-m">${T(r.avg)}</td></tr>`).join('')+'</tbody></table>'+more(f.length);
+}
+
+function bests(rows){const m=new Map();rows.forEach(r=>{if(!r.fast)return;const k=r.d+'|'+r.c;let e=m.get(k);if(!e){e={d:r.d,c:r.c,dn:r.dn,cn:r.cn,best:r.fast,bavg:r.avg,ts:r.ts,id:r.id,n:0,laps:0,c3:0};m.set(k,e)}e.n++;e.laps+=r.laps;if(r.c3&&(!e.c3||r.c3<e.c3))e.c3=r.c3;if(r.fast<e.best){e.best=r.fast;e.bavg=r.avg;e.ts=r.ts;e.id=r.id}});return[...m.values()]}
+function vLeaders(){
+  const f=filtered();
+  let rows=bests(f);
+  const per={};rows.forEach(e=>(per[e.c]=per[e.c]||[]).push(e));
+  Object.values(per).forEach(a=>{a.sort((x,y)=>x.best-y.best);a.forEach((e,i)=>e.rank=i+1)});
+  rows=sortBy(rows,'best',1);
+  $('sum').textContent=S.cls===''?`Best lap for each driver in each class (${rows.length} entries). Pick a class above for a single leaderboard.`:`${rows.length} drivers ranked by best lap in ${classes[S.cls]}. Tap a driver for their history.`;
+  if(!rows.length)return'<div class="empty">No laps match.</div>';
+  return`<table>${th([['rank','#'],['dn','Driver / class'],['best','Best lap',1],['c3','Best 3 in a row',1],['n','Sessions',1],['ts','Set on']],'best',1)}<tbody>`+rows.slice(0,S.limit).map(e=>`<tr class="c has-rk" data-d="${e.d}" data-c="${e.c}"><td class="rk ${e.rank===1?'p1':''}">${e.rank}</td><td><div class="nm">${esc(e.dn)}</div><div class="sub">${esc(e.cn)}</div></td><td class="n ${e.rank===1?'pb':''}">${T(e.best)}<div class="sub">${e.laps} laps</div></td><td class="n hide-m">${T(e.c3)}</td><td class="n hide-m">${e.n}</td><td class="hide-m"><a class="lnk" href="${SESS+e.id}" target="_blank" rel="noopener">${fmtDate(e.ts).replace(/ \d.*$/,'')} ↗</a></td></tr>`).join('')+'</tbody></table>'+more(rows.length);
+}
+
+function vDrivers(){
+  const f=filtered();const m=new Map();
+  f.forEach(r=>{let e=m.get(r.d);if(!e){e={d:r.d,dn:r.dn,n:0,laps:0,last:r.ts,cls:{}};m.set(r.d,e)}e.n++;e.laps+=r.laps;if(r.ts>e.last)e.last=r.ts;e.cls[r.cn]=(e.cls[r.cn]||0)+1});
+  const rows=sortBy([...m.values()],'n',-1);
+  $('sum').textContent=`${rows.length} drivers. Tap one for their profile.`;
+  if(!rows.length)return'<div class="empty">No drivers match.</div>';
+  return`<table>${th([['dn','Driver'],['n','Sessions',1],['laps','Laps',1],['last','Last on track']],'n',-1)}<tbody>`+rows.slice(0,S.limit).map(e=>`<tr class="c" data-d="${e.d}"><td><div class="nm">${esc(e.dn)}</div><div class="sub">${esc(Object.entries(e.cls).sort((a,b)=>b[1]-a[1]).map(x=>x[0]).slice(0,3).join(', '))}</div></td><td class="n">${e.n}</td><td class="n">${e.laps.toLocaleString()}</td><td class="hide-m">${fmtDate(e.last).replace(/ \d.*$/,'')}</td></tr>`).join('')+'</tbody></table>'+more(rows.length);
+}
+
+function vDays(){
+  const f=filtered();const m=new Map();
+  f.forEach(r=>{let e=m.get(r.day);if(!e){e={day:r.day,n:0,laps:0,ds:new Set(),best:0,by:''};m.set(r.day,e)}e.n++;e.laps+=r.laps;e.ds.add(r.d);if(r.fast&&(!e.best||r.fast<e.best)){e.best=r.fast;e.by=r.dn+' · '+r.cn}});
+  const rows=sortBy([...m.values()].map(e=>({...e,drv:e.ds.size})),'day',-1);
+  $('sum').textContent=`${rows.length} track days.`;
+  if(!rows.length)return'<div class="empty">No days match.</div>';
+  return`<table>${th([['day','Day'],['n','Sessions',1],['drv','Drivers',1],['laps','Laps',1],['best','Fastest lap',1]],'day',-1)}<tbody>`+rows.slice(0,S.limit).map(e=>`<tr><td><a href="${DAY+e.day}" target="_blank" rel="noopener" class="nm">${new Date(e.day+'T12:00').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',year:'numeric'})} ↗</a></td><td class="n">${e.n}</td><td class="n hide-m">${e.drv}</td><td class="n">${e.laps}</td><td class="n">${T(e.best)}<div class="sub">${esc(e.by)}</div></td></tr>`).join('')+'</tbody></table>'+more(rows.length);
+}
+
+function vDriver(){
+  const d=S.drv;const all=filtered({anyClass:true,noText:true}).filter(r=>r.d===d);
+  const name=drivers[d]||'Unknown Driver';
+  const bs=bests(all).sort((a,b)=>b.n-a.n);
+  if(S.pcls==null||!bs.some(b=>b.c===S.pcls))S.pcls=bs[0]?bs[0].c:null;
+  const txs=[...new Set(all.map(r=>r.tx).filter(Boolean))];
+  const ranks={};bs.forEach(b=>{const field=bests(filtered({anyClass:true,noText:true}).filter(r=>r.c===b.c)).sort((x,y)=>x.best-y.best);ranks[b.c]=[field.findIndex(x=>x.d===d)+1,field.length]});
+  const sess=all.filter(r=>S.pcls==null||r.c===S.pcls).sort((a,b)=>a.ts<b.ts?1:-1);
+  $('sum').textContent='';
+  return`<button class="back" id="back">← Back</button><section class="prof"><h2>${esc(name)}</h2>
+<div class="mut">${all.length} sessions · ${all.reduce((s,r)=>s+r.laps,0).toLocaleString()} laps${txs.length?' · transponder '+esc(txs.join(', ')):''}${S.from||S.to?' · within the selected dates':''}</div>
+<div class="pbs">${bs.map(b=>`<div data-pc="${b.c}" class="${b.c===S.pcls?'on':''}"><span class="mut">${esc(b.cn)}</span><b>${T(b.best)}</b><span class="mut">P${ranks[b.c][0]} of ${ranks[b.c][1]} · ${b.n} sessions</span></div>`).join('')}</div>
+<svg class="chart" id="chart"></svg><div class="mut">Fastest lap per session over time${S.pcls!=null?' in '+esc(classes[S.pcls]):''}. Lower is better.</div></section>
+<table>${'<thead><tr><th>Date</th><th class="n">Laps</th><th class="n">Fast</th><th class="n">Avg</th></tr></thead>'}<tbody>`+sess.slice(0,S.limit).map(r=>`<tr class="c" data-lp="${r.id}"><td><div>${fmtDate(r.ts)}</div><a class="lnk" href="${SESS+r.id}" target="_blank" rel="noopener">LiveRC ↗</a> <span class="lnk">· tap for laps</span></td><td class="n">${r.laps} <span class="sub">${L(r.len)}</span></td><td class="n">${T(r.fast)}${r.bad?`<div class="sub">${r.bad} glitch</div>`:''}</td><td class="n">${T(r.avg)}</td></tr>`+(OPEN.has(r.id)&&r.L?`<tr class="lprow"><td colspan="4"><div class="lps">${r.L.map((t,i)=>`<span class="${t<r.lim?'gl':t===r.fast?'fb':''}">${i+1}: ${T(t)}</span>`).join('')}</div></td></tr>`:'')).join('')+'</tbody></table>'+more(sess.length);
+}
+function drawChart(){
+  const svg=$('chart');if(!svg)return;
+  const pts=filtered({anyClass:true,noText:true}).filter(r=>r.d===S.drv&&r.c===S.pcls&&r.fast).sort((a,b)=>a.ts<b.ts?-1:1);
+  const W=svg.clientWidth||600,H=220,p={l:46,r:10,t:10,b:24};
+  if(pts.length<2){svg.innerHTML=`<text x="${p.l}" y="${H/2}">Not enough sessions to chart.</text>`;return}
+  const xs=pts.map(r=>new Date(r.ts.replace(' ','T')).getTime()),ys=pts.map(r=>r.fast/1000);
+  const sorted=[...ys].sort((a,b)=>a-b),lo=sorted[0],hi=Math.min(sorted[sorted.length-1],sorted[Math.floor(sorted.length*.95)]*1.02);
+  const x0=xs[0],x1=xs[xs.length-1]||x0+1;
+  const X=t=>p.l+(t-x0)/((x1-x0)||1)*(W-p.l-p.r),Y=v=>p.t+(Math.min(v,hi)-lo)/((hi-lo)||1)*(H-p.t-p.b);
+  let best=1e9,step='';pts.forEach((r,i)=>{const v=ys[i];if(v<best){best=v;step+=`${step?'L':'M'}${X(xs[i]).toFixed(1)},${Y(v).toFixed(1)}`}else step+=`L${X(xs[i]).toFixed(1)},${Y(best).toFixed(1)}`});
+  const ticks=[lo,(lo+hi)/2,hi];
+  const yr=t=>new Date(t).toLocaleDateString('en-AU',{month:'short',year:'2-digit'});
+  svg.innerHTML=ticks.map(v=>`<line x1="${p.l}" x2="${W-p.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="4" y="${Y(v)+4}">${v.toFixed(2)}</text>`).join('')+
+   pts.map((r,i)=>`<circle cx="${X(xs[i]).toFixed(1)}" cy="${Y(ys[i]).toFixed(1)}" r="3" fill="var(--mut)" opacity=".55"/>`).join('')+
+   `<path d="${step}" fill="none" stroke="#ffcc00" stroke-width="2.5"/><text x="${p.l}" y="${H-6}">${yr(x0)}</text><text x="${W-p.r}" y="${H-6}" text-anchor="end">${yr(x1)}</text>`+
+   `<text x="${W-p.r}" y="${p.t+12}" text-anchor="end" fill="#ffcc00" style="fill:#ffcc00">PB progression</text>`;
+}
+
+function route(){const h=location.hash.slice(1);const m=h.match(/^driver-(\d+)$/);S.drv=m?+m[1]:null;const t=TABS.find(x=>x[0]===h);if(t)S.tab=h;render()}
+function render(){
+  if(!D)return;syncCtl();save();const FL={};R.forEach(r=>{const f0=S.clean?(FL[r.c]??(FL[r.c]=floorOf(r.c))):0,f=Math.max(f0,S.clean&&r.med?r.med*(+S.out||0)/100:0);r.lim=f;r.glitch=!!r.raw&&r.raw<f;r.bad=0;r.c3=0;if(r.L){let b=0,run=[],c3=0;for(const t of r.L){if(t<f){r.bad++;run=[];continue}if(!b||t<b)b=t;run.push(t);if(run.length>3)run.shift();if(run.length===3){const sum=run[0]+run[1]+run[2];if(!c3||sum<c3)c3=sum}}r.fast=b;r.c3=c3}else r.fast=r.glitch?0:r.raw});
+  $('view').innerHTML=S.drv!=null?vDriver():{sessions:vSessions,leaders:vLeaders,drivers:vDrivers,days:vDays}[S.tab]();
+  if(S.drv!=null)drawChart();
+}
+let tm;$('q').addEventListener('input',e=>{S.q=e.target.value;S.limit=100;clearTimeout(tm);tm=setTimeout(render,150)});
+$('cls').addEventListener('change',e=>{S.cls=e.target.value;S.limit=100;render()});
+$('min').addEventListener('input',e=>{S.min=e.target.value;render()});
+$('named').addEventListener('change',e=>{S.named=e.target.checked;render()});
+$('clean').addEventListener('change',e=>{S.clean=e.target.checked;render()});
+let ft;$('out').addEventListener('input',e=>{S.out=e.target.value;clearTimeout(ft);ft=setTimeout(render,300)});
+const setFloor=(c,v)=>{S.floor[c]=v;clearTimeout(ft);ft=setTimeout(render,300)};
+$('floors').addEventListener('input',e=>{const i=e.target.dataset.fl;if(i!=null)setFloor(i,e.target.value)});
+$('flv').addEventListener('input',e=>{if(S.cls!=='')setFloor(S.cls,e.target.value)});
+$('from').addEventListener('change',e=>{S.from=e.target.value;S.rng='';render()});
+$('to').addEventListener('change',e=>{S.to=e.target.value;S.rng='';render()});
+$('rng').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setRange(b.dataset.k);S.limit=100;render()});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.tab=b.dataset.k;S.sk=null;S.limit=100;S.drv=null;location.hash=S.tab;render()});
+$('view').addEventListener('click',e=>{
+  if(e.target.closest('a'))return;
+  if(e.target.id==='more'){S.limit+=200;render();return}
+  if(e.target.id==='back'){history.length>1?history.back():(location.hash=S.tab);return}
+  const thx=e.target.closest('th[data-s]');if(thx){const k=thx.dataset.s;S.sd=S.sk===k?-S.sd:(['dn','best','fast','avg','bavg','rank','c3'].includes(k)?1:-1);S.sk=k;render();return}
+  const pc=e.target.closest('[data-pc]');if(pc){S.pcls=+pc.dataset.pc;render();return}
+  const lp=e.target.closest('tr[data-lp]');if(lp){const id=+lp.dataset.lp;OPEN.has(id)?OPEN.delete(id):OPEN.add(id);render();return}
+  const tr=e.target.closest('tr[data-d]');if(tr){S.pcls=tr.dataset.c!=null?+tr.dataset.c:null;S.limit=100;location.hash='driver-'+tr.dataset.d;window.scrollTo(0,0)}
+});
+addEventListener('hashchange',()=>{S.limit=100;route()});
+const ro=new ResizeObserver(()=>drawChart());ro.observe(document.body);
+if(!S.rng&&!S.from&&!S.to)S.rng='all';if(S.rng&&S.rng!=='all')setRange(S.rng);
+load().catch(e=>{$('prog').textContent='Could not load the data: '+e.message});
+}
+</script>
+</body></html>
